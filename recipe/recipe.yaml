@@ -9,9 +9,14 @@ package:
 source:
   url: https://github.com/facebookincubator/dispenso/archive/v${{ version }}.tar.gz
   sha256: b79da1abfb2fe3bf51043976bb62db516da9d1b22f0415d1f80e3cb601a26a37
+  patches:
+    # 1.7.0's initial-exec thread-locals mark libdispenso.so and every consumer
+    # shared object STATIC_TLS, so loading them with dlopen() (e.g. from a Python
+    # extension) fails. Remove once a dispenso release has the upstream fix.
+    - 0001-initial-exec-tls-only-outside-shared-objects.patch
 
 build:
-  number: 0
+  number: 1
   script:
     - if: win
       then: call "%RECIPE_DIR%\\build.bat"
