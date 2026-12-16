@@ -1,0 +1,64 @@
+From 5254ef8f0907793a70ba8880d3c25303e0875d46 Mon Sep 17 00:00:00 2001
+From: Jeongseok Lee <142548112+jeongseok-meta@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 17:29:01 -0800
+Subject: [PATCH] Use initial-exec TLS only in code that cannot be in a shared
+ object
+
+It marked libdispenso.so and consumer modules STATIC_TLS, so dlopen() of them failed.
+---
+ dispenso/platform.h | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+diff --git a/dispenso/platform.h b/dispenso/platform.h
+index ea07268..33a6305 100644
+--- a/dispenso/platform.h
++++ b/dispenso/platform.h
+@@ -219,10 +219,15 @@ constexpr size_t kDestructiveInterferenceSize = kCacheLineSize;
+ 
+ /**
+  * @def DISPENSO_HAS_INITIAL_EXEC_TLS
+- * @brief 1 where a thread-local in a shared library may use the initial-exec TLS model: an offset
+- * from the thread pointer instead of a call per access, also when the library is loaded with
+- * dlopen() (the C library reserves static TLS for that), and the attribute compiles without
+- * warnings. 0 elsewhere, where the default model is used.
++ * @brief 1 where a thread-local may use the initial-exec TLS model: an offset from the thread
++ * pointer instead of a call per access. 0 elsewhere, where the default model is used.
++ *
++ * Only code that cannot end up in a shared object gets it by default (not compiled as PIC, or
++ * compiled as PIE). Initial-exec marks a shared object STATIC_TLS, and glibc then has to place the
++ * object's whole TLS block, not just the slot, in the small static TLS surplus it keeps for
++ * dlopen(): libdispenso.so itself (25 KB of thread-locals), or a stack of consumers
++ * loaded from Python, then fails to load with "cannot allocate memory in static TLS block".
++ * Define it to 1 to opt in where no module is loaded with dlopen().
+  *
+  * Verified so far: glibc on every architecture CI builds (x86-64, x86, aarch64, armv7, riscv64,
+  * riscv32) and FreeBSD. Add a platform once its CI shows it builds without warnings and passes
+@@ -230,7 +235,7 @@ constexpr size_t kDestructiveInterferenceSize = kCacheLineSize;
+  **/
+ #if !defined(DISPENSO_HAS_INITIAL_EXEC_TLS)
+ #if defined(__ELF__) && (defined(__GLIBC__) || defined(__FreeBSD__)) && !defined(__ANDROID__) && \
+-    (defined(__GNUC__) || defined(__clang__))
++    (defined(__GNUC__) || defined(__clang__)) && (!defined(__PIC__) || defined(__PIE__))
+ #define DISPENSO_HAS_INITIAL_EXEC_TLS 1
+ #else
+ #define DISPENSO_HAS_INITIAL_EXEC_TLS 0
+@@ -263,8 +268,7 @@ constexpr size_t kDestructiveInterferenceSize = kCacheLineSize;
+  * pointer from the library once per thread and then reads the slot, so a hot path does not call
+  * into the library (each call is an indirect branch from a shared library, which mispredicts under
+  * indirect-branch mitigations) nor through __tls_get_addr. Where safe (see
+- * DISPENSO_HAS_INITIAL_EXEC_TLS) it uses the initial-exec model, an offset from the thread pointer;
+- * a slot is one pointer, well within the static TLS reserved for dlopen()ed libraries.
++ * DISPENSO_HAS_INITIAL_EXEC_TLS) it uses the initial-exec model, an offset from the thread pointer.
+  **/
+ #if defined(_WIN32)
+ // Thread-locals are never shared between DLLs, so each module has its own slot.
+@@ -273,8 +277,7 @@ constexpr size_t kDestructiveInterferenceSize = kCacheLineSize;
+ #else
+ // Hidden: one slot per module (not merged across shared objects at load time), so every access is
+ // to the module's own variable. Where it is known to be safe (see DISPENSO_HAS_INITIAL_EXEC_TLS),
+-// initial-exec makes each access an offset from the thread pointer rather than a call; the slot
+-// is one pointer, well within the static TLS reserved for dlopen()ed libraries.
++// initial-exec makes each access an offset from the thread pointer rather than a call.
+ #define DISPENSO_MODULE_LOCAL __attribute__((visibility("hidden")))
+ #if DISPENSO_HAS_INITIAL_EXEC_TLS
+ #define DISPENSO_MODULE_TLS __thread __attribute__((tls_model("initial-exec")))
