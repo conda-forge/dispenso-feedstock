@@ -7,13 +7,8 @@ package:
   version: ${{ version }}
 
 source:
-  url: https://github.com/facebookincubator/dispenso/archive/v${{ version }}.tar.gz
+  url: https://github.com/dispenso-cpp/dispenso/archive/v${{ version }}.tar.gz
   sha256: 06314caad6db1ff7aebb64c6435c79f6968b71b3af80d4d843c88c8536cb0fdc
-  patches:
-    # 1.7.0's initial-exec thread-locals mark libdispenso.so and every consumer
-    # shared object STATIC_TLS, so loading them with dlopen() (e.g. from a Python
-    # extension) fails. Remove once a dispenso release has the upstream fix.
-    - 0001-initial-exec-tls-only-outside-shared-objects.patch
 
 build:
   number: 0
@@ -55,8 +50,8 @@ tests:
           - call run_cmake_test.bat
 
 about:
-  homepage: https://github.com/facebookincubator/dispenso
-  repository: https://github.com/facebookincubator/dispenso
+  homepage: https://github.com/dispenso-cpp/dispenso
+  repository: https://github.com/dispenso-cpp/dispenso
   summary: The project provides high-performance concurrency, enabling highly parallel computation.
   description: |
     Dispenso is a library for working with sets of tasks in parallel. It provides mechanisms for
