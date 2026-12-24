@@ -3,13 +3,13 @@ About dispenso-feedstock
 
 Feedstock license: [BSD-3-Clause](https://github.com/conda-forge/dispenso-feedstock/blob/main/LICENSE.txt)
 
-Home: https://github.com/facebookincubator/dispenso
+Home: https://github.com/dispenso-cpp/dispenso
 
 Package license: MIT
 
 Summary: The project provides high-performance concurrency, enabling highly parallel computation.
 
-Development: https://github.com/facebookincubator/dispenso
+Development: https://github.com/dispenso-cpp/dispenso
 
 Dispenso is a library for working with sets of tasks in parallel. It provides mechanisms for
 thread pools, task sets, parallel for loops, futures, pipelines, and more. Dispenso is a
