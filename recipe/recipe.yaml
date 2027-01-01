@@ -1,6 +1,6 @@
 context:
   name: dispenso
-  version: "1.8.0"
+  version: "2.0.0"
 
 package:
   name: ${{ name }}
@@ -8,7 +8,7 @@ package:
 
 source:
   url: https://github.com/dispenso-cpp/dispenso/archive/v${{ version }}.tar.gz
-  sha256: 06314caad6db1ff7aebb64c6435c79f6968b71b3af80d4d843c88c8536cb0fdc
+  sha256: 53a5581b2d852de2c5684c677efd1484295670f3224ae58b7dfc55aaa845a793
 
 build:
   number: 0
